@@ -1,3 +1,44 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.typing-indicator {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    /* background-color: #e2e8f0; */
+    border-radius: 12px;
+    width: fit-content; /* Make it just wide enough for the content */
+}
+
+.typing-indicator span {
+    height: 8px;
+    width: 8px;
+    float: left;
+    margin: 0 2px;
+    background-color: #94a3b8; /* darker gray, adjust as needed */
+    border-radius: 50%;
+    opacity: 0.4;
+    animation: bounce 1.3s infinite; /* The animation magic */
+}
+
+/* The magic is in the animation-delay */
+.typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+/* Keyframes define the animation steps */
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(0);
+        opacity: 0.4;
+    }
+    50% {
+        transform: translateY(-8px);
+        opacity: 1;
+    }
+}

@@ -33,13 +33,25 @@
                         </div>
                     </div>
                 @endforeach
+                @if ($typing)
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                @endif
             </div>
 
             <!-- Message Input -->
             <div class="p-4 bg-white border-t">
                 <form wire:submit.prevent="sendMessage">
                     <div class="flex">
-                        <input wire:model.live="body" type="text" placeholder="Type a message..."
+                        <input
+                            wire:model.live="body"
+                            wire:focus="sendTypingState(true)"
+                            wire:blur="sendTypingState(false)"
+                            type="text"
+                            placeholder="Type a message..."
                             class="flex-1 p-2 border rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             autocomplete="off">
                         <button type="submit" class="bg-blue-500 text-white p-2 rounded-r-md hover:bg-blue-600">Send</button>

@@ -30,9 +30,7 @@ class MessageSent implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new Channel('chat'),
-            // new Channel('conversation.' . $this->message->conversation_id),
-            // new PrivateChannel('conversation.' . $this->message->conversation_id),
+            new PrivateChannel('chats'),
         ];
     }
 

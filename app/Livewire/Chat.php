@@ -6,39 +6,60 @@ use App\Models\User;
 use App\Models\Message;
 use Livewire\Component;
 use App\Events\MessageSent;
+use App\Events\UserTyping;
 use Livewire\Attributes\On;
 use App\Models\Conversation;
-// You can remove the unused imports like On and Computed for now
-// use Livewire\Attributes\On;
-// use Livewire\Attributes\Computed;
 
 class Chat extends Component
 {
     public $users;
     public ?Conversation $selectedConversation = null;
+    public $conversationId = null;
     public $messages;
     public $body;
+    public $typing = false;
 
-    /**
-     * Runs once when the component is initialized.
-     */
     public function mount()
     {
         $this->users = User::where('id', '!=', auth()->id())->get();
         $this->messages = collect();
-    }
-
-    #[On('echo:chat,MessageSent')]
-    public function handleMessageSent(Message $message)
-    {
-        if ($this->selectedConversation && $message->conversation_id === $this->selectedConversation->id) {
-            $this->messages->push($message);
-            $this->dispatch('scrollToBottom'); // Dispatch an event to scroll to the bottom
+        $latestConversation = Conversation::where('sender_id', auth()->id())
+                                          ->orWhere('receiver_id', auth()->id())
+                                          ->latest('updated_at')->first();
+        if ($latestConversation) {
+            $this->selectConversation($latestConversation->receiver_id == auth()->id()
+                ? $latestConversation->sender
+                : $latestConversation->receiver
+            );
         }
     }
 
-    public function selectConversation(User $user)
-    {
+    protected function getListeners() {
+        if (!$this->selectedConversation) {
+            return [];
+        }
+        return [
+            "echo-private:chats,MessageSent" => 'handleMessageSent',
+            "echo-private:typing-state,UserTyping" => 'handleTypingIndicator',
+        ];
+    }
+
+    // #[On('echo-private:chats.{conversationId},MessageSent')]
+    public function handleMessageSent(Message $message) {
+        if ($this->selectedConversation && $message->conversation_id === $this->selectedConversation->id) {
+            $this->messages->push($message);
+            $this->dispatch('scrollToBottom');
+        }
+    }
+
+    public function handleTypingIndicator($payload) {
+        if ($this->selectedConversation && $payload['conversation_id'] === $this->selectedConversation->id) {
+            $this->typing = $payload['state'];
+            $payload['state'] && $this->dispatch('scrollToBottom');
+        }
+    }
+
+    public function selectConversation(User $user) {
         $conversation = Conversation::where(function ($query) use ($user) {
             $query->where('sender_id', auth()->id())->where('receiver_id', $user->id);
         })->orWhere(function ($query) use ($user) {
@@ -52,12 +73,12 @@ class Chat extends Component
             ]);
         }
 
+        $this->conversationId = $conversation->id;
         $this->selectedConversation = $conversation;
         $this->loadMessages();
     }
-    
-    public function sendMessage()
-    {
+
+    public function sendMessage() {
         // $this->validate(['body' => 'required']);
 
         if (!$this->selectedConversation) return;
@@ -73,29 +94,21 @@ class Chat extends Component
 
         broadcast(new MessageSent($message))->toOthers();
 
-        $this->dispatch('scrollToBottom'); 
+        $this->dispatch('scrollToBottom');
     }
 
-    /**
-     * This method will be called by wire:poll.
-     */
-    public function loadMessages()
-    {
+    public function sendTypingState($state){
+        broadcast(new UserTyping($state, $this->conversationId))->toOthers();
+    }
+
+    public function loadMessages() {
         if ($this->selectedConversation) {
              $this->messages = Message::where('conversation_id', $this->selectedConversation->id)->get();
              $this->dispatch('scrollToBottom');
         }
     }
 
-    /**
-     * The render method is now clean and only returns the view.
-     */
-    public function render()
-    {
-        // if ($this->selectedConversation) {
-        //     $this->loadMessages();
-        // }
-        
+    public function render() {
         return view('livewire.chat')->layout('layouts.app');
     }
 }
